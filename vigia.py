@@ -94,7 +94,9 @@ PRODUCTOS = [
          "afecta": "Settr carga, pero puede que no lea la base de datos.",
          "hacer": "Mira Supabase y los registros de errores en Vercel."},
     ]},
-    {"nombre": "Cimiento", "checks": [
+    # 1-dic-2026 (Julián): Cimiento está apagado a propósito. «pausado» = no se vigila ni avisa hasta que se reactive
+    # (quitar la marca al volver a encenderlo).
+    {"nombre": "Cimiento", "pausado": True, "checks": [
         {"id": "cimiento_web", "nombre": "el panel (cimiento.trysettr.com)",
          "url": "https://cimiento.trysettr.com/entrar", "aguja": "cimiento",
          "afecta": "Los negocios no pueden entrar y el agente de WhatsApp puede dejar de atender.",
@@ -117,7 +119,9 @@ PRODUCTOS = [
 #: Cuántas pasadas seguidas (cada una con dos intentos separados) tienen que fallar antes del primer aviso.
 #: Con el cron de 5 min, 2 pasadas = unos 5-10 min: un reinicio de un minuto no avisa.
 FALLOS_PARA_AVISAR = 2
-RECORDATORIO_S = 30 * 60  # mientras siga caído, un recordatorio cada 30 min
+# 1-dic-2026 (Julián: «por muy urgente que sea, ya me has avisado»): mientras siga caído, UN recordatorio al día (antes,
+# cada 30 min). El primer aviso y el de «vuelve a funcionar» salen igual que siempre.
+RECORDATORIO_S = 24 * 60 * 60
 REMITENTE_POR_DEFECTO = "Vigilante <avisos@getoriginl.com>"
 DESTINATARIO_POR_DEFECTO = "julian@ghgroup.es"
 
@@ -128,6 +132,8 @@ def activas(productos: list = PRODUCTOS, entorno: Optional[dict] = None) -> list
     env = os.environ if entorno is None else entorno
     out = []
     for p in productos:
+        if p.get("pausado"):
+            continue
         for c in p["checks"]:
             url = c.get("url", "")
             if c.get("url_env"):

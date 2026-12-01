@@ -45,12 +45,15 @@ class Decision(unittest.TestCase):
         self.assertIn("20 min", vuelta[0][1])
         self.assertEqual(paso(e, VIVE, T0 + 300 * 5), [])  # y no se repite
 
-    def test_recordatorio_cada_30_min(self):
+    def test_recordatorio_una_vez_al_dia(self):
+        # 1-dic-2026: antes un recordatorio cada 30 min; ahora uno al día mientras siga caído.
         e = {}
         n = 0
-        for i in range(14):  # 70 min caído
+        for i in range(14):  # 70 min caído: solo el primer aviso
             n += len(paso(e, CAE, T0 + 300 * i))
-        self.assertEqual(n, 3)  # primer aviso + recordatorios a +30 y +60 min del aviso
+        self.assertEqual(n, 1)
+        n += len(paso(e, CAE, T0 + 300 + 24 * 3600))  # un día después del aviso: un recordatorio
+        self.assertEqual(n, 2)
 
     def test_texto_del_aviso_en_llano(self):
         e = {}
@@ -119,3 +122,17 @@ class Lista(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_un_producto_pausado_no_se_vigila():
+    """1-dic-2026: Cimiento está apagado a propósito; no se vigila hasta que se reactive."""
+    from vigia import activas
+    prods = [{"nombre": "A", "checks": [{"id": "a", "url": "https://a.test"}]},
+             {"nombre": "B", "pausado": True, "checks": [{"id": "b", "url": "https://b.test"}]}]
+    assert [c["id"] for c in activas(prods, {})] == ["a"]
+
+
+def test_cimiento_pausado_y_recordatorio_diario():
+    import vigia
+    assert not any(c["producto"] == "Cimiento" for c in vigia.activas(entorno={}))
+    assert vigia.RECORDATORIO_S == 24 * 60 * 60
